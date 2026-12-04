@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Space Invaders - De Gabriel - PC e Celular</title>
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+body { margin: 0; font-family: Arial, sans-serif; background: #0b1026; color: #fff; overflow-x: hidden; }
+body.claro { background: #e8f0ff; color: #222; }
+body.verde { background: #04150a; color: #a7ffcb; }
+#container { max-width: 900px; margin: 0 auto; padding: 10px; }
+#topo { display: flex; justify-content: space-between; align-items: center; padding: 10px; gap: 8px; flex-wrap: wrap; background: rgba(0,0,0,.3); border-radius: 16px; }
+#placar { font-weight: bold; font-size: 20px; }
+#recorde { font-size: 14px; opacity: .8; }
+#explosaoBtn { background: #8e24aa; color: #fff; border: none; padding: 12px 16px; border-radius: 20px; font-weight: bold; cursor: pointer; box-shadow: 0 0 15px #e040fb; }
+#explosaoBtn:disabled { background: #555; box-shadow: none; opacity: .6; }
+#carvaoBtn { background: #1a1a1a; color: #ff9800; border: 3px solid #ff9800; padding: 12px 16px; border-radius: 20px; font-weight: bold; cursor: pointer; box-shadow: 0 0 15px #ff9800; display: none; }
+body.verde #carvaoBtn { display: block; }
+#carvaoBtn:disabled { opacity: .5; box-shadow: none; }
+#configBtn { background: #37474f; color: #fff; border: none; padding: 12px 16px; border-radius: 50%; font-size: 22px; cursor: pointer; }
+#statusExplosao { text-align: center; font-weight: bold; padding: 6px; border-radius: 10px; background: #2e7d32; margin-top: 8px; }
+#statusExplosao.esperando { background: #555; }
+#statusCarvao { text-align: center; font-weight: bold; padding: 6px; border-radius: 10px; background: #3e2723; border: 1px solid #ff9800; margin-top: 6px; display: none; }
+body.verde #statusCarvao { display: block; }
+#statusCarvao.pronto { background: #ff6d00; }
+#medalhaAtual { text-align: center; font-weight: bold; font-size: 18px; padding: 6px; }
+#temas { display: flex; gap: 8px; justify-content: center; padding: 6px; }
+#temas button { padding: 10px 14px; border-radius: 20px; border: 2px solid #fff; background: #222; color: #fff; font-weight: bold; cursor: pointer; }
+#dicasPC { display: none; text-align: center; background: #1a237e; padding: 10px; border-radius: 12px; margin: 8px 0; font-size: 14px; line-height: 1.7; }
+#gameWrap { position: relative; display: flex; justify-content: center; margin: 10px 0; }
+canvas { background: #050816; border: 3px solid #3a4cff; border-radius: 12px; width: 96vw; max-width: 520px; height: 620px; }
+body.claro canvas { background: #cfe0ff; }
+body.verde canvas { background: #02120a; border-color: #00e676; box-shadow: 0 0 20px #00e676; }
+#overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(0,0,0,.75); border-radius: 12px; text-align: center; padding: 20px; z-index: 10; }
+#startBtn { padding: 14px 28px; font-size: 20px; border: none; border-radius: 30px; background: #00e676; font-weight: bold; cursor: pointer; }
+#conquistas { background: rgba(0,0,0,.35); padding: 10px; border-radius: 12px; font-size: 14px; }
+.medalha { display: inline-block; padding: 5px 9px; margin: 3px; border-radius: 20px; background: #333; opacity: .4; font-weight: bold; }
+.medalha.desbloqueada { opacity: 1; }
+.bronze.desbloqueada { background: #cd7f32; }
+.prata.desbloqueada { background: #9e9e9e; }
+.esmeralda.desbloqueada { background: #00c853; color: #003300; }
+.ouro.desbloqueada { background: #ffc107; color: #333; }
+.platina.desbloqueada { background: #e0f7fa; color: #006064; }
+.obsidiana.desbloqueada { background: #1a1a2e; border: 2px solid #b388ff; }
+.diamante.desbloqueada { background: #00e5ff; color: #003; }
+#controles { display: flex; justify-content: space-between; padding: 0 16px 20px; }
+#joystickBase { width: 130px; height: 130px; border-radius: 50%; background: rgba(255,255,255,.15); border: 3px solid rgba(255,255,255,.5); position: relative; }
+#joystickBola { width: 58px; height: 58px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #fff, #2196f3 60%, #0d47a1); position: absolute; left: 36px; top: 36px; }
+#tiroBtn { width: 88px; height: 88px; border-radius: 50%; background: #e53935; border: 4px solid #fff; color: #fff; font-size: 28px; box-shadow: 0 0 18px #ff5252; cursor: pointer; }
+#painelConfig { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.92); z-index: 100; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; text-align: center; }
+.opcaoConfig { width: 100%; max-width: 360px; padding: 16px; border-radius: 16px; border: none; font-size: 18px; font-weight: bold; cursor: pointer; }
+.opcaoJogo { background: #00e676; }
+.opcaoIA { background: #7c4dff; color: #fff; }
+.opcaoFechar { background: #555; color: #fff; }
+#telaIA { display: none; flex-direction: column; height: 100vh; max-width: 600px; margin: 0 auto; padding: 10px; }
+#cabecalhoIA { display: flex; align-items: center; gap: 10px; background: #7c4dff; padding: 12px; border-radius: 16px; }
+#chat { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 10px 4px; }
+.msg { padding: 10px 14px; border-radius: 18px; max-width: 85%; font-size: 15px; }
+.msg.ia { background: #37474f; align-self: flex-start; }
+.msg.eu { background: #00e676; color: #003300; align-self: flex-end; font-weight: bold; }
+#inputIAWrap { display: flex; gap: 8px; padding: 8px 0; }
+#inputIA { flex: 1; padding: 14px; border-radius: 25px; border: none; font-size: 16px; outline: none; }
+#enviarIA { padding: 12px 18px; border-radius: 50%; border: none; background: #7c4dff; color: #fff; font-size: 20px; cursor: pointer; }
+.sugestaoIA { padding: 8px 12px; border-radius: 20px; border: 1px solid #7c4dff; background: transparent; color: #fff; cursor: pointer; }
+#botoesSugestao { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+@media (min-width: 768px) {
+  #dicasPC { display: block; }
+  #controles { display: none !important; }
+  canvas { width: 600px !important; height: 620px !important; }
+}
+</style>
+</head>
+<body class="escuro">
+<div id="container">
+<div id="telaJogo">
+<div id="topo">
+<div><div id="placar">⭐ Pontos: 0</div><div id="recorde">🏆 Recorde: 0</div></div>
+<button id="explosaoBtn" onclick="usarExplosao()">💜 EXPLOSÃO<br><small>+100 pts</small></button>
+<button id="carvaoBtn" onclick="usarCarvao()">🖤🔥 CARVÃO<br><small>+50 pts</small></button>
+<button id="configBtn" onclick="abrirConfig()">⚙️</button>
+</div>
+<div id="statusExplosao" class="esperando">⏳ Explosao carregando... 3:00</div>
+<div id="statusCarvao">⏳ Carvao carregando... 1:00</div>
+<div id="medalhaAtual">🎖️ Sem medalha - 25 pts p/ Bronze!</div>
+<div id="temas">
+<button onclick="mudarTema('escuro')">🌙 Escuro</button>
+<button onclick="mudarTema('claro')">☀️ Claro</button>
+<button id="btnVerde" onclick="mudarTema('verde')" disabled>💚 Verde 🔒</button>
+</div>
+<div id="dicasPC">💻 <b>NO PC:</b> WASD ou SETAS = mover | ESPAÇO = atirar | MOUSE = move a nave | P = pausa | ENTER = começar<br>📱 <b>NO CELULAR:</b> Joystick + botão vermelho</div>
+<div id="gameWrap">
+<canvas id="game" width="600" height="620"></canvas>
+<div id="overlay">
+<h2>🚀 SPACE INVADERS</h2>
+<p><b>TIRO GIGANTE! 💥</b><br>Um tiro pega varios!</p>
+<p>💜 Roxa = +100 / 3 min<br>🖤🔥 Carvao = +50 / 1 min<br><small>So no Modo Verde!</small></p>
+<button id="startBtn" onclick="comecar()">▶ JOGAR</button>
+<p style="font-size:13px;">⚙️ Aperta a engrenagem pra falar com a IA!<br>💻 No PC aperta ENTER</p>
+</div>
+</div>
+<div id="conquistas"><b>🏅 Medalhas:</b><br>
+<span id="m-bronze" class="medalha bronze">🥉 Bronze - 25</span>
+<span id="m-prata" class="medalha prata">🥈 Prata - 45</span>
+<span id="m-esmeralda" class="medalha esmeralda">💚 Esmeralda - 78</span>
+<span id="m-ouro" class="medalha ouro">🥇 Ouro - 100</span>
+<span id="m-platina" class="medalha platina">💎 Platina - 125</span>
+<span id="m-obsidiana" class="medalha obsidiana">🖤 Obsidiana - 150</span>
+<span id="m-diamante" class="medalha diamante">💠 Diamante - 200</span>
+<div id="avisoVerde">🔒 Verde desbloqueia com Esmeralda (78)</div>
+</div>
+<div id="controles">
+<div id="joystickBase"><div id="joystickBola"></div></div>
+<div><button id="tiroBtn" onpointerdown="atirar()">💥</button><div style="font-size:12px;text-align:center;">TIRO GIGANTE</div></div>
+</div>
+</div>
+</div>
+<div id="painelConfig">
+<h2>⚙️ CONFIGURAÇÕES</h2>
+<button class="opcaoConfig opcaoJogo" onclick="irParaJogo()">🎮 MODO JOGO</button>
+<button class="opcaoConfig opcaoIA" onclick="irParaIA()">🤖 MODO INTERACAO - IA Offline</button>
+<p>Tema: <span id="temaAtualTexto">Escuro</span></p>
+<div style="display:flex;gap:8px;">
+<button onclick="mudarTema('escuro')" style="padding:10px;border-radius:12px;">🌙 Escuro</button>
+<button onclick="mudarTema('claro')" style="padding:10px;border-radius:12px;">☀️ Claro</button>
+<button id="btnVerde2" onclick="mudarTema('verde')" disabled style="padding:10px;border-radius:12px;">💚 Verde</button>
+</div>
+<button class="opcaoConfig opcaoFechar" onclick="fecharConfig()">✖️ Fechar</button>
+</div>
+<div id="telaIA">
+<div id="cabecalhoIA">
+<span style="font-size:30px;">🤖</span>
+<div style="flex:1;"><b>NOVA - IA Offline</b><br><small>🟢 Sem internet - Funciona no PC e Celular</small></div>
+<button onclick="abrirConfig()" style="background:#fff;border:none;padding:10px;border-radius:50%;">⚙️</button>
+</div>
+<div id="chat"><div class="msg ia">Oi! Eu sou a NOVA! Pergunta sobre o jogo, medalhas, dicas ou pede uma piada!</div></div>
+<div id="botoesSugestao">
+<button class="sugestaoIA" onclick="perguntaRapida('Como jogar?')">🎮 Como jogar?</button>
+<button class="sugestaoIA" onclick="perguntaRapida('Minhas medalhas')">🏅 Medalhas</button>
+<button class="sugestaoIA" onclick="perguntaRapida('Me da uma dica')">💡 Dica</button>
+<button class="sugestaoIA" onclick="perguntaRapida('Conta uma piada')">😂 Piada</button>
+<button class="sugestaoIA" onclick="perguntaRapida('Como pegar diamante?')">💠 Diamante</button>
+</div>
+<div id="inputIAWrap"><input id="inputIA" placeholder="Fala comigo..." onkeydown="if(event.key==='Enter') enviarParaIA()"><button id="enviarIA" onclick="enviarParaIA()">➤</button></div>
+</div>
+<script>
+var canvas = document.getElementById('game');
+var ctx = canvas.getContext('2d');
+var pontos = 0;
+var recorde = parseInt(localStorage.getItem('recorde-space') || '0');
+var medalhasGanhas = JSON.parse(localStorage.getItem('medalhas-space') || '[]');
+var jogando = false;
+var pausado = false;
+var jogador = { x: 280, y: 540, w: 44, h: 34 };
+var tiros = [];
+var inimigos = [];
+var particulas = [];
+var ultimaExplosao = parseInt(localStorage.getItem('ultimaExplosao') || '0');
+var ultimaCarvao = parseInt(localStorage.getItem('ultimaCarvao') || '0');
+var joystick = { ativo: false, dx: 0, dy: 0 };
+function abrirConfig() { document.getElementById('painelConfig').style.display = 'flex'; }
+function fecharConfig() { document.getElementById('painelConfig').style.display = 'none'; }
+function irParaJogo() { document.getElementById('telaJogo').style.display = 'block'; document.getElementById('telaIA').style.display = 'none'; document.getElementById('container').style.display = 'block'; fecharConfig(); }
+function irParaIA() { jogando = false; document.getElementById('telaJogo').style.display = 'none'; document.getElementById('container').style.display = 'block'; document.getElementById('telaIA').style.display = 'flex'; fecharConfig(); }
+function mudarTema(tema) {
+  if (tema === 'verde' && medalhasGanhas.indexOf('esmeralda') === -1) { alert('Precisa da Esmeralda (78 pts)!'); return; }
+  document.body.className = tema;
+  localStorage.setItem('tema-space', tema);
+  document.getElementById('temaAtualTexto').innerText = tema;
+  if (tema === 'verde') { alert('MODO VERDE! Agora pode usar CARVAO! +50 a cada 1 min!'); }
+}
+var temaSalvo = localStorage.getItem('tema-space') || 'escuro';
+if (temaSalvo === 'verde' && medalhasGanhas.indexOf('esmeralda') === -1) { temaSalvo = 'escuro'; }
+document.body.className = temaSalvo;
+var metas = [
+  { id: 'bronze', nome: 'Bronze', pontos: 25, el: 'm-bronze', emoji: '🥉' },
+  { id: 'prata', nome: 'Prata', pontos: 45, el: 'm-prata', emoji: '🥈' },
+  { id: 'esmeralda', nome: 'Esmeralda', pontos: 78, el: 'm-esmeralda', emoji: '💚' },
+  { id: 'ouro', nome: 'Ouro', pontos: 100, el: 'm-ouro', emoji: '🥇' },
+  { id: 'platina', nome: 'Platina', pontos: 125, el: 'm-platina', emoji: '💎' },
+  { id: 'obsidiana', nome: 'Obsidiana', pontos: 150, el: 'm-obsidiana', emoji: '🖤' },
+  { id: 'diamante', nome: 'Diamante', pontos: 200, el: 'm-diamante', emoji: '💠' }
+];
+function atualizarMedalhas() {
+  var maior = null;
+  metas.forEach(function(m) {
+    if (pontos >= m.pontos) {
+      maior = m;
+      if (medalhasGanhas.indexOf(m.id) === -1) {
+        medalhasGanhas.push(m.id);
+        localStorage.setItem('medalhas-space', JSON.stringify(medalhasGanhas));
+        alert('NOVA MEDALHA! ' + m.emoji + ' ' + m.nome);
+        if (m.id === 'esmeralda') {
+          document.getElementById('btnVerde').disabled = false;
+          document.getElementById('btnVerde2').disabled = false;
+          document.getElementById('avisoVerde').innerText = 'Verde desbloqueado!';
+        }
+      }
+      document.getElementById(m.el).classList.add('desbloqueada');
+    }
+  });
+  if (medalhasGanhas.indexOf('esmeralda') !== -1) {
+    document.getElementById('btnVerde').disabled = false;
+    document.getElementById('btnVerde2').disabled = false;
+    document.getElementById('avisoVerde').innerText = 'Verde desbloqueado!';
+  }
+  if (maior) { document.getElementById('medalhaAtual').innerText = maior.emoji + ' Medalha: ' + maior.nome; }
+  document.getElementById('placar').innerText = '⭐ Pontos: ' + pontos;
+  if (pontos > recorde) { recorde = pontos; localStorage.setItem('recorde-space', recorde); }
+  document.getElementById('recorde').innerText = '🏆 Recorde: ' + recorde;
+}
+atualizarMedalhas();
+function atualizarExplosao() {
+  var agora = Date.now();
+  var falta = 180000 - (agora - ultimaExplosao);
+  var btn = document.getElementById('explosaoBtn');
+  var st = document.getElementById('statusExplosao');
+  if (ultimaExplosao === 0 || falta <= 0) { btn.disabled = false; st.innerText = '💜 EXPLOSAO DISPONIVEL!'; st.className = ''; }
+  else { btn.disabled = true; var min = Math.floor(falta / 60000); var seg = Math.floor((falta % 60000) / 1000); st.innerText = 'Explosao carregando... ' + min + ':' + (seg < 10 ? '0' + seg : seg); st.className = 'esperando'; }
+}
+function atualizarCarvao() {
+  if (document.body.className !== 'verde') { return; }
+  var agora = Date.now();
+  var falta = 60000 - (agora - ultimaCarvao);
+  var btn = document.getElementById('carvaoBtn');
+  var st = document.getElementById('statusCarvao');
+  if (ultimaCarvao === 0 || falta <= 0) { btn.disabled = false; st.innerText = '🖤🔥 CARVAO PRONTO! +50!'; st.className = 'pronto'; }
+  else { btn.disabled = true; st.innerText = 'Carvao carregando... ' + Math.ceil(falta / 1000) + 's'; st.className = ''; }
+}
+setInterval(function() { atualizarExplosao(); atualizarCarvao(); }, 500);
+atualizarExplosao(); atualizarCarvao();
+function usarExplosao() {
+  if (!jogando) { alert('Comeca o jogo primeiro!'); return; }
+  var agora = Date.now();
+  if (agora - ultimaExplosao < 180000 && ultimaExplosao !== 0) { return; }
+  ultimaExplosao = agora; localStorage.setItem('ultimaExplosao', ultimaExplosao);
+  pontos += 100;
+  for (var i = 0; i < 60; i++) { particulas.push({ x: jogador.x, y: jogador.y, vx: (Math.random() - 0.5) * 12, vy: (Math.random() - 0.5) * 12, vida: 40, cor: '#ffeb3b' }); }
+  inimigos = inimigos.filter(function(e) { return e.y > 400; });
+  atualizarMedalhas(); atualizarExplosao();
+}
+function usarCarvao() {
+  if (document.body.className !== 'verde') { alert('Carvao so no MODO VERDE!'); return; }
+  if (!jogando) { alert('Comeca o jogo primeiro!'); return; }
+  var agora = Date.now();
+  if (agora - ultimaCarvao < 60000 && ultimaCarvao !== 0) { alert('Espera 1 minuto!'); return; }
+  ultimaCarvao = agora; localStorage.setItem('ultimaCarvao', ultimaCarvao);
+  pontos += 50;
+  for (var i = 0; i < 80; i++) { particulas.push({ x: jogador.x + 22, y: jogador.y, vx: (Math.random() - 0.5) * 14, vy: (Math.random() - 0.5) * 14, vida: 50, cor: '#ff6d00' }); }
+  inimigos = inimigos.filter(function(e) { return e.y > 350; });
+  atualizarMedalhas(); atualizarCarvao();
+  alert('CARVAO! +50 pontos!');
+}
+var base = document.getElementById('joystickBase');
+var bola = document.getElementById('joystickBola');
+var centroX = 0; var centroY = 0;
+function joystickInicio(e) { joystick.ativo = true; var r = base.getBoundingClientRect(); centroX = r.left + r.width / 2; centroY = r.top + r.height / 2; joystickMove(e); }
+function joystickMove(e) { if (!joystick.ativo) { return; } var t = e.touches ? e.touches[0] : e; var dx = t.clientX - centroX; var dy = t.clientY - centroY; var d = Math.sqrt(dx * dx + dy * dy); var max = 36; if (d > max) { dx = dx / d * max; dy = dy / d * max; } bola.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; joystick.dx = dx / max; joystick.dy = dy / max; }
+function joystickFim() { joystick.ativo = false; joystick.dx = 0; joystick.dy = 0; bola.style.transform = 'translate(0px,0px)'; }
+base.addEventListener('touchstart', joystickInicio);
+base.addEventListener('touchmove', joystickMove);
+base.addEventListener('touchend', joystickFim);
+base.addEventListener('mousedown', joystickInicio);
+window.addEventListener('mousemove', joystickMove);
+window.addEventListener('mouseup', joystickFim);
+var teclas = {};
+window.addEventListener('keydown', function(e) {
+  teclas[e.key] = true;
+  if (e.key === ' ') { e.preventDefault(); atirar(); }
+  if (e.key === 'Enter' && !jogando) { comecar(); }
+  if (e.key === 'p' || e.key === 'P') { if (jogando) { pausado = !pausado; if (!pausado) { loop(); } } }
+});
+window.addEventListener('keyup', function(e) { teclas[e.key] = false; });
+canvas.addEventListener('mousemove', function(e) {
+  var r = canvas.getBoundingClientRect();
+  var mx = e.clientX - r.left;
+  var escala = canvas.width / r.width;
+  jogador.x = mx * escala - 22;
+});
+canvas.addEventListener('click', function() { atirar(); });
+function atirar() { if (!jogando || pausado) { return; } tiros.push({ x: jogador.x + 8, y: jogador.y, w: 28, h: 30, vel: 9 }); }
+function comecar() {
+  document.getElementById('overlay').style.display = 'none';
+  jogando = true; pausado = false; pontos = 0; tiros = []; inimigos = []; particulas = [];
+  jogador.x = 280; jogador.y = 540;
+  atualizarMedalhas(); loop();
+}
+function criarInimigo() { inimigos.push({ x: Math.random() * 540, y: -30, w: 36, h: 28, vel: 1 + Math.random() * 1.5 + pontos * 0.001 }); }
+setInterval(function() { if (jogando && !pausado && Math.random() < 0.7) { criarInimigo(); } }, 500);
+function loop() {
+  if (!jogando || pausado) { return; }
+  jogador.x += joystick.dx * 6; jogador.y += joystick.dy * 4;
+  if (teclas['ArrowLeft'] || teclas['a'] || teclas['A']) { jogador.x -= 7; }
+  if (teclas['ArrowRight'] || teclas['d'] || teclas['D']) { jogador.x += 7; }
+  if (teclas['ArrowUp'] || teclas['w'] || teclas['W']) { jogador.y -= 5; }
+  if (teclas['ArrowDown'] || teclas['s'] || teclas['S']) { jogador.y += 5; }
+  jogador.x = Math.max(0, Math.min(556, jogador.x));
+  jogador.y = Math.max(300, Math.min(560, jogador.y));
+  tiros.forEach(function(t) { t.y -= t.vel; });
+  tiros = tiros.filter(function(t) { return t.y > 0; });
+  inimigos.forEach(function(e) { e.y += e.vel; });
+  inimigos = inimigos.filter(function(e) { return e.y < 640; });
+  particulas.forEach(function(p) { p.x += p.vx; p.y += p.vy; p.vida--; });
+  particulas = particulas.filter(function(p) { return p.vida > 0; });
+  for (var i = tiros.length - 1; i >= 0; i--) {
+    var t = tiros[i];
+    for (var j = inimigos.length - 1; j >= 0; j--) {
+      var e = inimigos[j];
+      var cx = t.x + t.w / 2; var ex = e.x + e.w / 2;
+      if (Math.abs(cx - ex) < 45 && t.y < e.y + e.h && t.y + t.h > e.y) {
+        inimigos.splice(j, 1); pontos += 1;
+        for (var k = 0; k < 8; k++) { particulas.push({ x: e.x + 18, y: e.y + 14, vx: (Math.random() - 0.5) * 6, vy: (Math.random() - 0.5) * 6, vida: 20, cor: '#ffeb3b' }); }
+        atualizarMedalhas();
+      }
+    }
+  }
+  for (var q = 0; q < inimigos.length; q++) {
+    var en = inimigos[q];
+    if (en.x < jogador.x + jogador.w && en.x + en.w > jogador.x && en.y < jogador.y + jogador.h && en.y + en.h > jogador.y) {
+      jogando = false;
+      document.getElementById('overlay').style.display = 'flex';
+      document.getElementById('overlay').innerHTML = '<h2>GAME OVER!</h2><p>Voce fez <b>' + pontos + ' pontos!</b><br>Recorde: ' + recorde + '</p><button id="startBtn" onclick="comecar()">JOGAR DE NOVO</button><p>Aperta ENTER no PC</p>';
+      return;
+    }
+  }
+  ctx.clearRect(0, 0, 600, 620);
+  ctx.fillStyle = '#fff';
+  for (var s = 0; s < 40; s++) { var sx = (s * 137) % 600; var sy = (s * 89 + Date.now() * 0.05) % 620; ctx.fillRect(sx, sy, 2, 2); }
+  ctx.fillStyle = document.body.className === 'verde' ? '#00ff88' : '#00e676';
+  ctx.beginPath(); ctx.moveTo(jogador.x + 22, jogador.y); ctx.lineTo(jogador.x + jogador.w, jogador.y + jogador.h); ctx.lineTo(jogador.x, jogador.y + jogador.h); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.fillRect(jogador.x + 19, jogador.y + 18, 6, 10);
+  inimigos.forEach(function(e) { ctx.fillStyle = '#ff5252'; ctx.fillRect(e.x, e.y, e.w, e.h); ctx.fillStyle = '#fff'; ctx.fillRect(e.x + 6, e.y + 8, 8, 8); ctx.fillRect(e.x + 22, e.y + 8, 8, 8); });
+  tiros.forEach(function(t) { ctx.fillStyle = '#ffff00'; ctx.fillRect(t.x, t.y, t.w, t.h); ctx.fillStyle = '#ff9800'; ctx.fillRect(t.x + 4, t.y, 8, t.h); });
+  particulas.forEach(function(p) { ctx.fillStyle = p.cor; ctx.fillRect(p.x, p.y, 5, 5); });
+  if (pausado) { ctx.fillStyle = '#fff'; ctx.font = 'bold 30px Arial'; ctx.fillText('PAUSADO - Aperta P', 170, 300); }
+  requestAnimationFrame(loop);
+}
+function perguntaRapida(txt) { document.getElementById('inputIA').value = txt; enviarParaIA(); }
+function enviarParaIA() {
+  var input = document.getElementById('inputIA');
+  var texto = input.value.trim();
+  if (!texto) { return; }
+  adicionarMsg(texto, 'eu'); input.value = '';
+  var meuTexto = texto;
+  setTimeout(function() { adicionarMsg(responderIA(meuTexto), 'ia'); }, 400);
+}
+function adicionarMsg(texto, quem) {
+  var chat = document.getElementById('chat');
+  var div = document.createElement('div');
+  div.className = 'msg ' + quem;
+  div.innerHTML = texto;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+function responderIA(textoOriginal) {
+  var t = textoOriginal.toLowerCase();
+  if (t.indexOf('oi') !== -1 || t.indexOf('ola') !== -1) { return 'Oi! Tudo bem? Eu sou a NOVA! Quer jogar ou quer uma dica?'; }
+  if (t.indexOf('como jogar') !== -1 || t.indexOf('como joga') !== -1) { return 'No PC: WASD ou SETAS move, ESPACO atira, MOUSE move tambem. No celular: joystick + botao vermelho!'; }
+  if (t.indexOf('medalha') !== -1) { return 'Suas medalhas: ' + (medalhasGanhas.length ? medalhasGanhas.join(', ') : 'nenhuma ainda') + '. Pontos: ' + pontos + '. Recorde: ' + recorde; }
+  if (t.indexOf('diamante') !== -1) { return 'Pra pegar DIAMANTE precisa de 200 pontos! Usa Roxa + Carvao + tiro gigante!'; }
+  if (t.indexOf('dica') !== -1) { return 'DICA: Mira no meio onde tem mais inimigos juntos! 1 tiro gigante pega 3 ou 4 de uma vez!'; }
+  if (t.indexOf('piada') !== -1) { return 'Por que o astronauta levou lapis pro espaco? Pra desenhar as estrelas!'; }
+  if (t.indexOf('carv') !== -1) { return 'Carvao = +50 a cada 1 min, SO no Modo Verde! Precisa da Esmeralda (78 pts).'; }
+  if (t.indexOf('verde') !== -1) { return 'Verde desbloqueia com Esmeralda (78 pts). La voce pode usar o Carvao!'; }
+  if (t.indexOf('explos') !== -1) { return 'Roxa = +100 / 3 min. Carvao = +50 / 1 min, so no verde.'; }
+  if (t.indexOf('recorde') !== -1) { return 'Seu recorde e ' + recorde + ' pontos! Bora bater ele?'; }
+  if (t.indexOf('obrigado') !== -1 || t.indexOf('valeu') !== -1) { return 'De nada! Vai la pegar Diamante!'; }
+  if (t.indexOf('tchau') !== -1) { return 'Tchau! Boa sorte! Volta quando quiser!'; }
+  return 'Pergunta sobre: como jogar, medalhas, dicas, diamante, carvao, explosao, piada e recorde!';
+}
+</script>
+</body>
+</html>
